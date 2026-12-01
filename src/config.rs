@@ -64,7 +64,7 @@ pub struct ConfigGeneral {
 	pub shortcuts: Shortcuts,
 }
 
-#[derive(Debug, Deserialize, Serialize)]
+#[derive(Debug, Deserialize, Serialize, Clone)]
 pub struct Shortcuts {
 	pub lock: (Key, KeyModifier),
 	pub search: (Key, KeyModifier),
@@ -231,7 +231,8 @@ impl Config {
 					String::from(""),
 					DynFieldKind::default(),
 				))
-				.0 + 1;
+				.0
+				+ 1;
 			self.general.write().preset_fields.push((id, title.clone(), title, kind));
 		}
 
