@@ -258,19 +258,22 @@ pub fn database_view() -> impl IntoView {
 							},
 							Snap::ToTenMinutes => {
 								let seconds = ((convert_pct_2_timeout(pct) / (60.0 * 10.0))
-									.ceil() * (60.0 * 10.0))
+									.ceil()
+									* (60.0 * 10.0))
 									.round();
 								timeout.set(convert_timeout_2_pct(seconds));
 							},
 							Snap::ToHalfHour => {
 								let seconds = ((convert_pct_2_timeout(pct) / (60.0 * 30.0))
-									.ceil() * (60.0 * 30.0))
+									.ceil()
+									* (60.0 * 30.0))
 									.round();
 								timeout.set(convert_timeout_2_pct(seconds));
 							},
 							Snap::ToHour => {
 								let seconds = ((convert_pct_2_timeout(pct) / (60.0 * 60.0))
-									.ceil() * (60.0 * 60.0))
+									.ceil()
+									* (60.0 * 60.0))
 									.round();
 								timeout.set(convert_timeout_2_pct(seconds));
 							},
@@ -328,7 +331,8 @@ pub fn database_view() -> impl IntoView {
 							s.col_gap(5).display(Display::Flex).apply_if(
 								(convert_pct_2_timeout(timeout.get())
 									- timeout_backup.get().abs())
-								.abs() < f32::EPSILON,
+								.abs()
+									< f32::EPSILON,
 								|s| s.display(Display::None),
 							)
 						}),

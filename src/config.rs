@@ -231,7 +231,8 @@ impl Config {
 					String::from(""),
 					DynFieldKind::default(),
 				))
-				.0 + 1;
+				.0
+				+ 1;
 			self.general.write().preset_fields.push((id, title.clone(), title, kind));
 		}
 
