@@ -20,6 +20,7 @@ use crate::{
 	password_gen::get_random_string,
 	ui::app_view::SidebarList,
 	ui::shared_context,
+	wiping::wiped,
 };
 
 const SALT_LETTER_COUNT: usize = 32;
@@ -280,7 +281,8 @@ impl Db {
 			} else {
 				Zeroizing::new(config_db.cypher.clone())
 			};
-			toml::from_str::<DbFileCypher>(&decrypted)?
+			// the parser keeps parts of the vault in buffers of its own
+			wiped(|| toml::from_str::<DbFileCypher>(&decrypted))?
 		};
 
 		*self.hash.write() = hash;
@@ -305,8 +307,12 @@ impl Db {
 		}
 		let cypher = {
 			let contents = self.contents.read();
-			let plaintext = Zeroizing::new(toml::to_string(&DbStruct {
-				contents: &contents,
+			// the serializer moves its output to a bigger buffer whenever it runs
+			// out of room
+			let plaintext = Zeroizing::new(wiped(|| {
+				toml::to_string(&DbStruct {
+					contents: &contents,
+				})
 			})?);
 			if self.config_db.read().encrypted {
 				encrypt_vault(plaintext.as_bytes(), &self.hash.read())?
@@ -851,6 +857,89 @@ mod tests {
 			found.join(", ")
 		);
 		assert_eq!(leakcheck::hits(), 0);
+	}
+
+	// a vault that is larger than every buffer the serializer starts with, so
+	// that writing it has to grow its output several times
+	const GROWTH_PW: &str = "Growth-Check-Pw-3e9a";
+	const GROWTH_SALT: &str = "GrowthCheckSalt";
+	const GROWTH_FIRST: &str = "growth_probe_first_c41d";
+	const GROWTH_MIDDLE: &str = "growth_probe_middle_8a02";
+	const GROWTH_LAST: &str = "growth_probe_last_f7b3";
+	// written with an escape, so the parser cannot borrow it from its input
+	const GROWTH_ESCAPED: &str = "growth_probe_escaped_5e1b";
+	const GROWTH_ENTRIES: usize = 120;
+
+	fn growth_check_db(db_path: &str) -> Db {
+		use std::fmt::Write;
+
+		// reserved up front so that building the fixture frees nothing itself
+		let mut plaintext = Zeroizing::new(String::with_capacity(64 * 1024));
+		for id in 1..=GROWTH_ENTRIES {
+			let secret = match id {
+				1 => GROWTH_FIRST,
+				2 => "growth_probe_escaped_5e1b\\nsecond line",
+				id if id == GROWTH_ENTRIES / 2 => GROWTH_MIDDLE,
+				GROWTH_ENTRIES => GROWTH_LAST,
+				_ => "filler",
+			};
+			write!(
+				plaintext,
+				"[[contents]]\nid = {id}\ntitle = \"Entry {id}\"\n\n\
+				[[contents.fields]]\nid = 1\nkind = \"TextLineSecret\"\n\
+				title = \"Password\"\nvisible = true\n\
+				value = [[1702851212, \"{secret}\"]]\n\n"
+			)
+			.unwrap();
+		}
+		encrypted_db(db_path, GROWTH_PW, GROWTH_SALT, &plaintext)
+	}
+
+	/// reading and writing a vault that is larger than the buffers the toml
+	/// crate starts with frees nothing that still holds a part of it
+	#[test]
+	fn larger_vault_leaves_no_secrets_in_freed_memory() {
+		let db_path = std::env::temp_dir()
+			.join(format!("vault-growthcheck-{}.toml", std::process::id()));
+		let db = growth_check_db(db_path.to_str().unwrap());
+		shared_context::provide::<SidebarList>(RwSignal::new(imbl::Vector::new()));
+
+		let watched = [
+			("first entry", leakcheck::watch(GROWTH_FIRST.as_bytes())),
+			("middle entry", leakcheck::watch(GROWTH_MIDDLE.as_bytes())),
+			("last entry", leakcheck::watch(GROWTH_LAST.as_bytes())),
+			("escaped entry", leakcheck::watch(GROWTH_ESCAPED.as_bytes())),
+		];
+		let found = || {
+			watched
+				.iter()
+				.filter(|(_, index)| leakcheck::hits_for(*index) > 0)
+				.map(|(name, index)| {
+					format!("{name} ({} blocks)", leakcheck::hits_for(*index))
+				})
+				.collect::<Vec<_>>()
+		};
+
+		db.decrypt_database(GROWTH_PW).unwrap();
+		assert_eq!(db.get_sidebar_list().len(), GROWTH_ENTRIES);
+		let after_unlock = found();
+		assert!(
+			after_unlock.is_empty(),
+			"secrets freed while unlocking: {}",
+			after_unlock.join(", ")
+		);
+
+		db.save().unwrap();
+		db.lock();
+		drop(db);
+		let _ = std::fs::remove_file(&db_path);
+
+		let after_save = found();
+		assert!(
+			after_save.is_empty(),
+			"secrets freed while saving: {}",
+			after_save.join(", ")
+		);
 	}
 
 	// Distinct from the leak-check needles so that neither test can change

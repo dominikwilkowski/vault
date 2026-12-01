@@ -13,12 +13,19 @@
 //! environment variable `VAULT_LEAKCHECK_NEEDLES` (comma separated) and prints
 //! a summary a few seconds after locking.
 //!
-//! What this cannot see, and what vault therefore cannot promise to wipe: the
-//! OS clipboard after "copy", key events and IME buffers owned by the OS and
-//! winit, the GPU glyph cache of text that was shown revealed, the copies the
-//! `toml` parser owns while unescaping string values, buffers that `String`
-//! growth left behind while typing (the password input pre-reserves to avoid
-//! most of it) and values on the stack.
+//! a block that is freed inside `wiping::wiped` is zeroed before it is looked
+//! at, which is how the buffers of the `toml` parser and serializer are kept
+//! clean
+//!
+//! what this cannot see, and what vault therefore cannot promise to wipe:
+//! - the OS clipboard after "copy"
+//! - key events and IME buffers owned by the OS and winit
+//! - the GPU glyph cache of text that was shown revealed
+//! - buffers that `String` growth left behind while typing (the password
+//!   input pre-reserves to avoid most of it)
+//! - values on the stack
+
+use crate::wiping::wipe_freed;
 
 use std::{
 	alloc::{GlobalAlloc, Layout, System},
@@ -154,6 +161,7 @@ unsafe impl GlobalAlloc for LeakCheck {
 
 	unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
 		unsafe {
+			wipe_freed(ptr, layout.size());
 			scan(ptr, layout.size());
 			System.dealloc(ptr, layout);
 		}
@@ -172,6 +180,7 @@ unsafe impl GlobalAlloc for LeakCheck {
 		if !new_ptr.is_null() {
 			unsafe {
 				ptr::copy_nonoverlapping(ptr, new_ptr, layout.size().min(new_size));
+				wipe_freed(ptr, layout.size());
 				scan(ptr, layout.size());
 				System.dealloc(ptr, layout);
 			}

@@ -25,6 +25,7 @@ mod env;
 #[cfg(any(test, feature = "leakcheck"))]
 mod leakcheck;
 mod password_gen;
+mod wiping;
 
 mod ui {
 	pub mod app_view;
@@ -94,7 +95,12 @@ use crate::{
 	},
 };
 
-// Finds secrets that are freed without being wiped (see leakcheck.rs).
+// zeroes what is freed while the decrypted vault is parsed or written
+#[cfg(not(any(test, feature = "leakcheck")))]
+#[global_allocator]
+static GLOBAL: wiping::Wiping = wiping::Wiping;
+
+// does the same and reports secrets that are freed without being wiped
 #[cfg(any(test, feature = "leakcheck"))]
 #[global_allocator]
 static GLOBAL: leakcheck::LeakCheck = leakcheck::LeakCheck;
