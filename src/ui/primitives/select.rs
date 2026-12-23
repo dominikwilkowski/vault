@@ -3,11 +3,15 @@ use floem::{
 	reactive::{Effect, RwSignal, SignalGet, SignalUpdate},
 	style::{CursorStyle, Display, Position},
 	ui_events::keyboard::Code,
-	views::{svg, Decorators, Label, Overlay, Scroll, Stack},
+	views::{
+		scroll::VerticalInset, svg, Decorators, Label, Overlay, Scroll, Stack,
+	},
 	IntoView,
 };
 
-use crate::ui::{colors::*, focus::has_focus};
+use crate::ui::{
+	colors::*, focus::has_focus, primitives::styles::SCROLLBAR_WIDTH,
+};
 
 pub fn select<
 	T: std::fmt::Display + Clone + 'static + std::default::Default,
@@ -111,7 +115,7 @@ pub fn select<
 							}
 						})
 						.style(move |s| {
-							s.padding(2)
+							s.padding(4)
 								.padding_right(10)
 								.margin(1)
 								.width_full()
@@ -127,7 +131,13 @@ pub fn select<
 						})
 				}))
 				.style(|s| s.flex_grow(1.0_f32).width_full()),)
-					.style(|s| s.flex_col().flex_grow(1.0_f32).width_full()),
+					.style(|s| {
+						s.flex_col()
+							.flex_grow(1.0_f32)
+							.width_full()
+							.margin_right(-SCROLLBAR_WIDTH)
+							.margin_bottom(-SCROLLBAR_WIDTH)
+					}),
 			)
 			.style(move |s| {
 				s.position(Position::Absolute)
@@ -145,6 +155,8 @@ pub fn select<
 					.border_radius(3)
 					.border(1)
 					.border_color(C_TOP_TEXT)
+					// the scroll bar stays inside the border
+					.set(VerticalInset, 1.0)
 					.z_index(200)
 					.display(Display::None)
 					.apply_if(is_open.get(), |s| s.display(Display::Flex))

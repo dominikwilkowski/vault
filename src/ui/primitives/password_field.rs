@@ -122,7 +122,12 @@ pub fn password_field(
 	let text = Label::derived(move || {
 		value.with(|typed| {
 			if typed.is_empty() {
-				placeholder.clone()
+				// the placeholder only shows while the input is not focused
+				if is_focused.get() {
+					String::new()
+				} else {
+					placeholder.clone()
+				}
 			} else if show_password.get() {
 				// revealed on request; floem keeps its own copy of what it draws
 				typed.to_string()
@@ -132,11 +137,15 @@ pub fn password_field(
 		})
 	})
 	.style(move |s| {
-		s.font_family(String::from(FONT_MONOSPACE))
+		let is_empty = value.with(|typed| typed.is_empty());
+		// typed text is fixed-width and one lower than the placeholder, which uses
+		// the default font
+		s.text_clip()
 			.color(C_MAIN_TEXT)
-			.apply_if(value.with(|typed| typed.is_empty()), |s| {
-				s.color(C_MAIN_TEXT.multiply_alpha(0.5))
+			.apply_if(!is_empty, |s| {
+				s.font_family(String::from(FONT_MONOSPACE)).margin_top(1)
 			})
+			.apply_if(is_empty, |s| s.color(C_MAIN_TEXT.multiply_alpha(0.5)))
 	});
 
 	let caret = Empty::new().style(move |s| {
@@ -148,7 +157,9 @@ pub fn password_field(
 	});
 
 	let input = Container::new(
-		(text, caret).style(|s| s.flex().items_center().height_full()),
+		// the text starts where the text of an input field starts
+		(text, caret)
+			.style(|s| s.flex().items_start().padding_top(4).height_full()),
 	);
 	let input_id = input.id();
 	let input = input

@@ -22,7 +22,10 @@ use crate::{
 			},
 			list_item::replace_consecutive_newlines,
 		},
-		primitives::tooltip::{tooltip_view, TooltipSignals},
+		primitives::{
+			styles::{self, SCROLLBAR_WIDTH},
+			tooltip::{tooltip_view, TooltipSignals},
+		},
 	},
 };
 
@@ -85,7 +88,8 @@ fn history_line(
 				Label::derived(move || {
 					field_value.with(|value| replace_consecutive_newlines(value))
 				})
-				.style(|s| s.font_family(String::from(FONT_MONOSPACE)))
+				.style(styles::monospace)
+				.style(|s| s.margin_bottom(-SCROLLBAR_WIDTH))
 				.style(move |s| {
 					s.apply_if(is_multiline, |s| {
 						s.padding_top(PADDING).padding_bottom(PADDING)
@@ -163,7 +167,9 @@ pub fn history_view(
 					HISTORY_LINE_HEIGHT
 				}
 			})
-			.style(|s| s.flex_col().flex_grow(1.0_f32)),
+			.style(|s| {
+				s.flex_col().flex_grow(1.0_f32).margin_right(-SCROLLBAR_WIDTH)
+			}),
 		)
 		.style(|s| s.width_full().height_full()),
 		tooltip_view(tooltip_signals),

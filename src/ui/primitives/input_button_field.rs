@@ -4,7 +4,7 @@ use floem::{
 		EventCx,
 	},
 	peniko::Color,
-	reactive::{RwSignal, SignalGet, SignalUpdate},
+	reactive::{RwSignal, SignalGet, SignalUpdate, SignalWith},
 	style::CursorStyle,
 	views::{svg, Container, Decorators, Stack, TextInput},
 	IntoView, View, ViewId,
@@ -13,7 +13,7 @@ use floem::{
 use crate::ui::{
 	colors::*,
 	focus::focus_later,
-	primitives::{input_field::input_field, tooltip::TooltipSignals},
+	primitives::{input_field::input_field, styles, tooltip::TooltipSignals},
 };
 
 /// A text input with an icon button on its right.
@@ -23,6 +23,7 @@ use crate::ui::{
 pub struct InputButton {
 	input: TextInput,
 	pub input_id: ViewId,
+	value: RwSignal<String>,
 	icon: RwSignal<String>,
 	tooltip: String,
 	tooltip_signals: TooltipSignals,
@@ -53,6 +54,7 @@ impl IntoView for InputButton {
 		let InputButton {
 			input,
 			input_id,
+			value,
 			icon,
 			tooltip,
 			tooltip_signals,
@@ -67,8 +69,12 @@ impl IntoView for InputButton {
 					.width_full()
 					.min_width(0)
 					.height(height)
+					// floem centres the text between the paddings, this leaves it one line
+					.padding_bottom(8)
 					.border(0)
 					.font_family(String::from(FONT_MONOSPACE))
+					// the placeholder is not in Menlo
+					.apply_if(!value.with(String::is_empty), styles::monospace)
 					.border_color(Color::TRANSPARENT)
 					.outline_color(Color::TRANSPARENT)
 					.background(Color::TRANSPARENT)
@@ -146,6 +152,7 @@ pub fn input_button_field(
 	InputButton {
 		input,
 		input_id,
+		value,
 		icon,
 		tooltip,
 		tooltip_signals,

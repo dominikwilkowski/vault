@@ -9,7 +9,10 @@ use floem::{
 	IntoView,
 };
 
-use crate::ui::{colors::*, primitives::que::Que};
+use crate::ui::{
+	colors::*,
+	primitives::{que::Que, styles::SCROLLBAR_WIDTH},
+};
 
 const DISMISS_TIMEOUT: u64 = 10;
 
@@ -82,10 +85,14 @@ pub fn toast_view(toast_signals: ToastSignals) -> impl IntoView {
 								s.width(0).height(2).background(C_ERROR.multiply_alpha(0.7))
 							})
 							.animation(|a| {
-								a.keyframe(100, |f| {
-									f.style(|s| s.width(200.0 - 35.0 + 3.0)).ease_in_out()
-								})
-								.duration(Duration::from_secs(DISMISS_TIMEOUT))
+								a.keyframe(0, |f| f.computed_style())
+									.keyframe(100, |f| {
+										f.style(|s| s.width(200.0 - 35.0 + 3.0)).ease_linear()
+									})
+									// floem counts the running time of an animation twice, with twice
+									// the time the bar is full when the toast goes
+									.duration(Duration::from_secs(2 * DISMISS_TIMEOUT))
+									.run_on_create(true)
 							}),
 					)
 						.style(|s| {
@@ -108,7 +115,11 @@ pub fn toast_view(toast_signals: ToastSignals) -> impl IntoView {
 			},
 		)
 		.style(move |s| {
-			s.flex_direction(FlexDirection::Column).row_gap(5).margin(10)
+			s.flex_direction(FlexDirection::Column)
+				.row_gap(5)
+				.margin(10)
+				.margin_right(10.0 - SCROLLBAR_WIDTH)
+				.margin_bottom(10.0 - SCROLLBAR_WIDTH)
 		}),
 	)
 	.style(|s| {

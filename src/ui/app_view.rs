@@ -6,11 +6,12 @@ use floem::{
 		Context, Effect, RwSignal, SignalGet, SignalTrack, SignalUpdate,
 		SignalWith, Trigger,
 	},
-	style::{CursorStyle, Display, Position},
+	style::{AlignItems, CursorStyle, Display, Position},
 	text::TextOverflowChanged,
 	views::{
-		dyn_container, scroll::ScrollChanged, virtual_stack, Container, Decorators,
-		Empty, Label, Scroll,
+		dyn_container,
+		scroll::{ScrollChanged, VerticalInset},
+		virtual_stack, Container, Decorators, Empty, Label, Scroll,
 	},
 	IntoView, View,
 };
@@ -28,6 +29,7 @@ use crate::{
 			button::{icon_button, IconButton},
 			input_button_field::{input_button_field, InputButtonField},
 			que::Que,
+			styles::SCROLLBAR_WIDTH,
 			toast::{toast_view, ToastSignals},
 			tooltip::{tooltip_view, TooltipSignals},
 		},
@@ -38,6 +40,8 @@ use crate::{
 };
 
 const SEARCHBAR_HEIGHT: f64 = 30.0;
+// one line of 12px text, 3px padding above and below and the 1px border
+const SIDEBAR_ROW_HEIGHT: f64 = 19.0;
 
 pub type SidebarList = RwSignal<imbl::Vector<(usize, String, usize)>>;
 pub type PresetFieldSignal = RwSignal<PresetFields>;
@@ -273,6 +277,7 @@ pub fn app_view(search_trigger: Trigger) -> impl IntoView {
 								.padding(10.0)
 								.padding_top(3.0)
 								.padding_bottom(3.0)
+								.height(SIDEBAR_ROW_HEIGHT)
 								.width(sidebar_width.get())
 								.items_start()
 								.border_bottom(1.0)
@@ -298,7 +303,7 @@ pub fn app_view(search_trigger: Trigger) -> impl IntoView {
 				)
 			},
 		)
-		.item_size_fixed(|| 21.0)
+		.item_size_fixed(|| SIDEBAR_ROW_HEIGHT)
 		.style(move |s| {
 			s.flex_col().width(sidebar_width.get() - 1.0).background(C_SIDE_BG)
 		})
@@ -315,6 +320,8 @@ pub fn app_view(search_trigger: Trigger) -> impl IntoView {
 		s.z_index(1)
 			.width(sidebar_width.get())
 			.border_right(1.0)
+			// the scroll bar stays inside the border
+			.set(VerticalInset, 1.0)
 			.border_top(1.0)
 			.border_color(C_SIDE_BG_BORDER)
 			.background(C_SIDE_BG)
@@ -385,7 +392,8 @@ pub fn app_view(search_trigger: Trigger) -> impl IntoView {
 				.items_start()
 				.padding_bottom(10.0)
 				.min_width(DETAILS_MIN_WIDTH)
-				.width_full()
+				.align_self(AlignItems::Stretch)
+				.margin_right(-SCROLLBAR_WIDTH)
 		}),
 	)
 	.on_event_cont(ScrollChanged::listener(), move |_, _| {

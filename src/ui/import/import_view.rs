@@ -200,7 +200,13 @@ pub fn import_view(db: Db, que: Que, env: Environment) -> impl IntoView {
 				.item_size_fixed(|| 30.0)
 				.style(|s| s.width_full().margin_bottom(10)),
 			)
-				.style(|s| s.flex_col().width_full().row_gap(5)),
+				.style(|s| {
+					s.flex_col()
+						.width_full()
+						.flex_grow(1.0_f32)
+						.margin_right(-styles::SCROLLBAR_WIDTH)
+						.row_gap(5)
+				}),
 		)
 		.style(|s| {
 			s.width_full()

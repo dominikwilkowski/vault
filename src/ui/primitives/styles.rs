@@ -1,9 +1,12 @@
 use floem::{
 	peniko::{Brush, Color},
-	style::{CursorStyle, Foreground, ScrollbarWidth, Style},
+	style::{
+		CursorStyle, DesignSystem, Foreground, Position, ScrollbarWidth, Style,
+		StyleThemeExt,
+	},
 	taffy::style_helpers::{fr, length},
 	views::{
-		scroll::{Handle, ScrollClass, ScrollCustomStyle},
+		scroll::{Handle, ScrollClass},
 		slider::SliderClass,
 		LabelClass, LabelCustomStyle, SvgClass, SvgColor,
 	},
@@ -11,9 +14,30 @@ use floem::{
 
 use crate::ui::colors::*;
 
+// floem keeps this much room free for each bar of a scroll view, content goes
+// underneath a bar with a negative margin of the same size
+pub const SCROLLBAR_WIDTH: f64 = 5.0;
+
+// lifts text in Menlo, which floem places low in its line
+pub fn monospace(s: Style) -> Style {
+	s.font_family(String::from(FONT_MONOSPACE))
+		.position(Position::Relative)
+		.inset_top(-1.5)
+}
+
 pub fn default_window_styles(s: Style) -> Style {
-	// text wrapped by default before; floem now clips unless told otherwise
-	s.text_wrap()
+	// floem's light design whatever the system is set to, the app only has light
+	// colours
+	let light = DesignSystem::light();
+
+	s.color(light.text())
+		.background(light.bg_base())
+		.theme(light)
+		// the base text size and line height of the whole app
+		.font_size(12.0)
+		.line_height(1.0)
+		// floem clips text unless told to wrap it
+		.text_wrap()
 		.class(LabelClass, |s| {
 			s.apply(
 				LabelCustomStyle::new()
@@ -26,10 +50,7 @@ pub fn default_window_styles(s: Style) -> Style {
 		.class(SvgClass, |s| s.set(SvgColor, Some(Brush::Solid(C_TOP_TEXT))))
 		// sliders have no intrinsic height any more
 		.class(SliderClass, |s| s.height(15))
-		.class(ScrollClass, |s| {
-			s.set(ScrollbarWidth, 5.0)
-				.apply(ScrollCustomStyle::new().show_bars_when_idle(false).into())
-		})
+		.class(ScrollClass, |s| s.set(ScrollbarWidth, SCROLLBAR_WIDTH))
 		.class(Handle, |s| {
 			s.background(C_FOCUS.multiply_alpha(0.3))
 				.hover(|s| s.background(C_FOCUS.multiply_alpha(0.7)))
@@ -42,6 +63,7 @@ pub fn toggle_button(s: Style) -> Style {
 		.background(Color::TRANSPARENT)
 		.set(Foreground, Brush::Solid(C_FOCUS.multiply_alpha(0.5)))
 		.border_color(C_TOP_TEXT)
+		.border_radius(5)
 		.hover(|s| {
 			s.background(C_FOCUS.multiply_alpha(0.05))
 				.border_color(C_FOCUS)
@@ -65,9 +87,11 @@ pub fn toggle_button(s: Style) -> Style {
 
 pub fn settings_line(s: Style) -> Style {
 	s.grid()
-		.grid_template_columns(vec![length(135.0_f32), fr(1.0_f32)])
+		.grid_template_columns(vec![length(125.0_f32), fr(1.0_f32)])
 		.items_center()
 		.row_gap(5)
+		// a row keeps its height when its labels stay on one line
+		.text_clip()
 }
 
 pub fn multiline(s: Style) -> Style {

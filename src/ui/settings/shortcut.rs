@@ -3,6 +3,7 @@ use floem::{
 	peniko::Brush,
 	reactive::{RwSignal, SignalGet, SignalUpdate},
 	style::Display,
+	ui_events::keyboard::Code,
 	views::{Container, Decorators, Empty, Label},
 	IntoView,
 };
@@ -32,8 +33,9 @@ fn keyboard_capture(
 	tooltip_signals: TooltipSignals,
 ) -> impl IntoView {
 	(
-		Label::derived(move || format!("{:?}", shortcut.get().1)).style(styles::tag).style(|s| s.selectable(false)),
-		Label::derived(move || format!("{:?}", shortcut.get().0)).style(styles::tag).style(|s| s.selectable(false)),
+		// a click on a tag focuses the field around it
+		Label::derived(move || format!("{:?}", shortcut.get().1)).style(styles::tag).style(|s| s.selectable(false).focus_none()),
+		Label::derived(move || format!("{:?}", shortcut.get().0)).style(styles::tag).style(|s| s.selectable(false).focus_none()),
 	)
 		.on_event_cont(listener::PointerEnter, move |_, _| {
 			tooltip_signals.show(String::from("Capture a new shortcut by selecting\nthis field and pressing the new keys"));
@@ -43,7 +45,8 @@ fn keyboard_capture(
 		})
 		.style(|s| s.keyboard_navigable())
 		.on_event_cont(listener::KeyUp, move |cx, event| {
-			if !has_focus(cx) {
+			// the command or windows key arrives without a key code
+			if !has_focus(cx) || event.code == Code::Unidentified {
 				return;
 			}
 

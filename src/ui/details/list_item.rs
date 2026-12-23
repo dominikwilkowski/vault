@@ -47,7 +47,7 @@ use crate::{
 			input_button_field::{input_button_field, InputButtonField},
 			input_field::input_field,
 			multiline_input_field::multiline_input_field,
-			styles,
+			styles::{self, SCROLLBAR_WIDTH},
 			tooltip::TooltipSignals,
 		},
 	},
@@ -457,8 +457,10 @@ pub fn list_item(param: ListItem) -> impl IntoView {
 					Label::derived(move || {
 						field_value.with(|value| replace_consecutive_newlines(value))
 					})
+					.style(styles::monospace)
 					.style(|s| {
-						s.padding_bottom(3).font_family(String::from(FONT_MONOSPACE))
+						// a value keeps its lines as they are and scrolls sideways instead
+						s.text_clip().padding_bottom(3).margin_bottom(-SCROLLBAR_WIDTH)
 					}),
 				)
 				.style(move |s| {

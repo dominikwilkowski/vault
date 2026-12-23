@@ -33,6 +33,8 @@ use crate::{
 };
 
 const MIN: f32 = 8.0;
+// the list of presets is told this height, so every row has to have it
+const PRESET_ROW_HEIGHT: f64 = 32.0;
 const MAX: f32 = 42.0;
 
 fn save_new_preset(
@@ -119,7 +121,7 @@ fn preset_line(
 	};
 
 	(
-		input_field(title_value).style(|s| s.width(122)).on_event_cont(
+		input_field(title_value).style(|s| s.width(123)).on_event_cont(
 			listener::KeyDown,
 			move |cx, event| {
 				if !has_focus(cx) {
@@ -178,7 +180,7 @@ fn preset_line(
 			.style(|s| s.width(30)),
 		),
 	)
-		.style(|s| s.col_gap(5).items_center())
+		.style(|s| s.height(PRESET_ROW_HEIGHT).col_gap(5).items_center())
 }
 
 fn convert_pct_2_letter_count(pct: f32) -> usize {
@@ -220,7 +222,7 @@ pub fn editing_view() -> impl IntoView {
 	let env_enter_save = env.clone();
 	let env_button_save = env.clone();
 
-	let title_input = input_field(title_value).style(|s| s.width(122));
+	let title_input = input_field(title_value).style(|s| s.width(123));
 	let title_input_id = title_input.id();
 
 	let preset_list_data: imbl::Vector<(usize, String, String, DynFieldKind)> =
@@ -333,8 +335,8 @@ pub fn editing_view() -> impl IntoView {
 					)
 				},
 			)
-			.item_size_fixed(|| 33.0)
-			.style(|s| s.margin_top(20).col_gap(0).row_gap(0).grid()),
+			.item_size_fixed(|| PRESET_ROW_HEIGHT)
+			.style(|s| s.margin_top(25).col_gap(0).row_gap(0).grid()),
 			Empty::new(),
 			(
 				(

@@ -80,8 +80,12 @@ pub fn hidden_fields(param: HiddeFields) -> impl IntoView {
 					.apply_if(is_expanded.get(), |s| s.display(Display::Flex))
 			}),
 		(
-			svg(move || String::from(line))
-				.style(|s| s.height(1).width(120).margin_left(8)),
+			svg(move || String::from(line)).style(|s| {
+				s.height(1)
+					.width(120)
+					.margin_left(8)
+					.set(SvgColor, Some(Brush::Solid(C_MAIN_BG_BORDER)))
+			}),
 			Container::new(icon_button(
 				IconButton {
 					variant: ButtonVariant::Tiny,
@@ -107,7 +111,11 @@ pub fn hidden_fields(param: HiddeFields) -> impl IntoView {
 				},
 			))
 			.style(|s| s.width(28)),
-			svg(move || String::from(line)).style(|s| s.height(1).width(120)),
+			svg(move || String::from(line)).style(|s| {
+				s.height(1)
+					.width(120)
+					.set(SvgColor, Some(Brush::Solid(C_MAIN_BG_BORDER)))
+			}),
 		)
 			.style(|s| s.flex().items_center().justify_center().col_gap(4)),
 	)
